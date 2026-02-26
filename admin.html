@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Admin Dashboard</title>
+  <style>
+  body {
+    margin: 0;
+    font-family: 'Inter', sans-serif;
+    background: #f1f5f9;
+  }
+
+  header {
+    background: linear-gradient(135deg, #1e293b, #0f172a);
+    color: white;
+    padding: 20px;
+    text-align: center;
+  }
+
+  header a {
+    color: #38bdf8;
+    text-decoration: none;
+    font-size: 14px;
+  }
+
+  .container {
+    max-width: 900px;
+    margin: 40px auto;
+    padding: 0 20px;
+  }
+
+  .card {
+    background: white;
+    padding: 25px;
+    margin-bottom: 25px;
+    border-radius: 12px;
+    box-shadow: 0 8px 20px rgba(0,0,0,0.05);
+    transition: 0.2s ease;
+  }
+
+  .card:hover {
+    transform: translateY(-5px);
+  }
+
+  h1, h2, h3 {
+    margin-top: 0;
+  }
+
+  button {
+    padding: 8px 14px;
+    border: none;
+    border-radius: 6px;
+    cursor: pointer;
+    background: #3b82f6;
+    color: white;
+    transition: 0.2s ease;
+  }
+
+  button:hover {
+    background: #2563eb;
+  }
+
+  input, textarea {
+    width: 100%;
+    padding: 10px;
+    margin-bottom: 10px;
+    border-radius: 6px;
+    border: 1px solid #ddd;
+  }
+
+  textarea {
+    min-height: 100px;
+  }
+</style>
+</head>
+<body>
+
+<h2>Admin Dashboard</h2>
+
+<h3>Create New Post</h3>
+
+<input id="title" placeholder="Title"><br><br>
+<textarea id="content" placeholder="Content"></textarea><br><br>
+<button onclick="createPost()">Create Post</button>
+
+<hr>
+
+<h3>Existing Posts</h3>
+<div id="posts"></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+
+<script>
+  const { createClient } = supabase;
+
+  const client = createClient(
+    "https://mnnhpcxdsbcekqddcesv.supabase.co",
+    "sb_publishable_kXW-Kz5bruBbI4vxjSzhKA_JJWyBuXA"
+  );
+
+  async function createPost() {
+    const title = document.getElementById("title").value;
+    const content = document.getElementById("content").value;
+
+    if (!title || !content) {
+      alert("Please fill all fields");
+      return;
+    }
+
+    await client.from('posts').insert([{ title, content }]);
+
+    document.getElementById("title").value = "";
+    document.getElementById("content").value = "";
+
+    alert("Post created");
+    loadPosts();
+  }
+
+  async function deletePost(id) {
+    await client.from('posts').delete().eq('id', id);
+    loadPosts();
+  }
+
+  async function editPost(id, oldTitle, oldContent) {
+    const newTitle = prompt("Edit title:", oldTitle);
+    const newContent = prompt("Edit content:", oldContent);
+
+    if (!newTitle || !newContent) return;
+
+    await client
+      .from('posts')
+      .update({ title: newTitle, content: newContent })
+      .eq('id', id);
+
+    loadPosts();
+  }
+
+  async function loadPosts() {
+    const { data } = await client.from('posts').select('*');
+
+    const container = document.getElementById("posts");
+    container.innerHTML = "";
+
+    data.forEach(post => {
+      container.innerHTML += `
+        <div style="margin-bottom:15px;">
+          <h4>${post.title}</h4>
+          <button onclick="editPost('${post.id}', \`${post.title}\`, \`${post.content}\`)">Edit</button>
+          <button onclick="deletePost('${post.id}')">Delete</button>
+        </div>
+      `;
+    });
+  }
+
+  loadPosts();
+</script>
+
+</body>
+</html>
